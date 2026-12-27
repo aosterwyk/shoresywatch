@@ -1,6 +1,8 @@
 {
   "port": 8787,
   "source": "adsbfi",
+  "fr24Address": "localhost:30003",
+  "ultrafeederUrl": "http://localhost:8080",
   "feederUrl": "",
   "home": { "lat": null, "lon": null },
   "radiusMiles": 15,

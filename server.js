@@ -7,6 +7,7 @@ import { loadConfig } from './lib/config.js';
 import { Feeder } from './lib/feeder.js';
 import { flightsOverhead } from './lib/flights.js';
 import { loadReference } from './lib/reference.js';
+import { SbsFeed } from './lib/sbs.js';
 
 const ROOT = new URL('./', import.meta.url);
 const PUBLIC = fileURLToPath(new URL('public/', ROOT));
@@ -23,7 +24,14 @@ const TYPES = {
 const config = loadConfig(ROOT);
 const reference = loadReference(ROOT);
 const isPublic = config.source === 'adsbfi';
-const source = isPublic ? new AdsbFi(config) : new Feeder(config.feederUrl);
+const SOURCES = {
+  adsbfi: ['adsb.fi (https://adsb.fi)', () => new AdsbFi(config)],
+  fr24: [`FR24 feeder, ${config.fr24Address}`, () => new SbsFeed(config.fr24Address)],
+  ultrafeeder: [`ultrafeeder, ${config.ultrafeederUrl}`, () => new Feeder(config.ultrafeederUrl)],
+  feeder: ['your ADS-B feeder', () => new Feeder(config.feederUrl)],
+};
+const [sourceName, createSource] = SOURCES[config.source];
+const source = createSource();
 const pollSeconds = isPublic ? Math.max(config.pollSeconds, MIN_POLL_SECONDS) : config.pollSeconds;
 const listeners = new Set();
 
@@ -120,8 +128,9 @@ server.on('error', (err) => {
 });
 server.listen(config.port, () => {
   console.log(`ShoresyWatch is on http://localhost:${config.port}`);
-  console.log(isPublic ? 'Flight data: adsb.fi (https://adsb.fi)' : 'Flight data: your ADS-B feeder');
-  if (isPublic && !source.location) console.log('Set "home" in config.json to your latitude and longitude.');
+  console.log(`Flight data: ${sourceName}`);
+  // Only feeders that publish their location can do without "home".
+  if ((isPublic || config.source === 'fr24') && config.home.lat === null) console.log('Set "home" in config.json to your latitude and longitude.');
   poll();
 });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0));

@@ -10,7 +10,12 @@ Set `source` in `config.json`, then restart.
 | `source` | Live data | Needs |
 | --- | --- | --- |
 | `adsbfi` (default) | [adsb.fi](https://adsb.fi) public data, over the internet | `home` set to your latitude and longitude |
-| `feeder` | Your own ADS-B feeder, nothing leaves your network | A working feeder |
+| `fr24` | The FlightRadar24 feeder's BaseStation feed, port 30003 | `home` set, and that feed enabled in FR24 setup |
+| `ultrafeeder` | An ultrafeeder container's map data, port 8080 | A running ultrafeeder |
+| `feeder` | Any other feeder with a map, such as the ADSBexchange image | A working feeder |
+
+`fr24`, `ultrafeeder` and `feeder` keep everything on your network. If ShoresyWatch runs on another
+computer, put the Pi's address in `fr24Address` or `ultrafeederUrl`.
 
 adsb.fi is free with no key, for personal, non-commercial use, with credit
 ([terms](https://github.com/adsbfi/opendata)). Your position, rounded to two decimals, is part of each request.
@@ -46,9 +51,11 @@ There is no login, so keep the port inside your home network.
 
 | Setting | Meaning |
 | --- | --- |
-| `source` | `adsbfi` or `feeder`, see above |
+| `source` | `adsbfi`, `fr24`, `ultrafeeder` or `feeder`, see above |
+| `fr24Address` | Where the FR24 feeder is, as `host:port` |
+| `ultrafeederUrl` | Where ultrafeeder's map is |
 | `feederUrl` | Your feeder, such as `http://192.168.1.50:8080`. Empty means look in the usual places on this machine, then `adsb-feeder.local` |
-| `home` | Your latitude and longitude. Required for `adsbfi`. With `feeder`, `null` means use the location the feeder publishes |
+| `home` | Your latitude and longitude. Required for `adsbfi` and `fr24`. With `feeder`, `null` means use the location the feeder publishes |
 | `radiusMiles` | How far out counts as overhead |
 | `minAltitudeFt`, `maxAltitudeFt` | Ignore aircraft outside this band |
 | `maxFlights`, `secondsPerFlight` | How many of the nearest aircraft to rotate through, and how long each stays up |

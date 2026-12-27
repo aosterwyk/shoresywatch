@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { AdsbFi } from '../lib/adsbfi.js';
@@ -8,6 +9,7 @@ import { loadConfig, validate } from '../lib/config.js';
 import { Feeder, feederBases } from '../lib/feeder.js';
 import { currentLeg, flightsOverhead } from '../lib/flights.js';
 import { loadReference } from '../lib/reference.js';
+import { SbsFeed, sbsAddress } from '../lib/sbs.js';
 import { describe, metrics } from '../public/format.js';
 
 const ROOT = new URL('../', import.meta.url);
@@ -121,4 +123,43 @@ test('public source sends a rounded position and reads the aircraft list', async
   assert.deepEqual(await new AdsbFi({ home: { lat: null, lon: null }, radiusMiles: 15 }, base).poll(), []);
   server.close();
   server.closeAllConnections();
+});
+
+/** A BaseStation line with only the named fields filled in. */
+function sbs(hex, fields) {
+  const line = Array(22).fill('');
+  line.splice(0, 5, 'MSG', '3', '1', '1', hex);
+  for (const [index, value] of Object.entries(fields)) line[index] = value;
+  return `${line.join(',')}\r\n`;
+}
+
+test('merges FR24 BaseStation lines from a socket into aircraft', async () => {
+  const text = sbs('71C010', { 10: 'KAL11   ' }) + 'junk\r\n' + sbs('71C010', { 11: '3200', 14: '33.97', 15: '-118.25', 21: '0' })
+    + sbs('71C010', { 12: '160', 13: '263', 16: '-720' });
+  const server = net.createServer((socket) => {
+    socket.write(text.slice(0, 40));
+    setTimeout(() => socket.write(text.slice(40)), 20);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const feed = new SbsFeed(`127.0.0.1:${server.address().port}`);
+  await feed.poll();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const { flights: [flight] } = overhead(await feed.poll());
+  assert.equal(describe(flight, units).second, 'ICN-LAX');
+  assert.deepEqual([flight.altitude, flight.speed, flight.track, flight.verticalRate], [3200, 160, 263, -720]);
+  assert.deepEqual(await feed.poll(Date.now() + 61_000), []);
+  feed.close();
+  await new Promise((resolve) => server.close(resolve));
+  await assert.rejects(feed.poll(), /No FR24 data/);
+});
+
+test('FR24 ground reports and addresses', () => {
+  const feed = new SbsFeed('');
+  feed.read(sbs('ABCDEF', { 14: '33.96', 15: '-118.36', 21: '-1' }));
+  assert.equal(feed.aircraft.get('abcdef').alt_baro, 'ground');
+  feed.read(sbs('ABCDEF', { 11: '500', 21: '0' }));
+  assert.equal(feed.aircraft.get('abcdef').alt_baro, 500);
+  assert.deepEqual(sbsAddress('192.168.1.5'), { host: '192.168.1.5', port: 30003 });
+  assert.deepEqual(sbsAddress(''), { host: 'localhost', port: 30003 });
+  assert.throws(() => sbsAddress('http://pi/data'), /fr24Address/);
 });
