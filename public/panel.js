@@ -1,5 +1,6 @@
 import { drawLarge, drawSmall, largeWidth, toAscii } from './font.js';
 import { emblem } from './emblem.js';
+import { drawLabel } from './label.js';
 import { describe, metrics } from './format.js';
 import { Matrix } from './matrix.js';
 
@@ -10,21 +11,12 @@ const DIM = '#6d7290';
 const SCROLL_HOLD_MS = 1500;
 const SCROLL_STEP_MS = 60;
 
-const DOG = [
-  '......##..',
-  '#....####.',
-  '#....#####',
-  '.######...',
-  '.######...',
-  '.#.#.#.#..',
-];
-
 const NOTICES = {
   starting: ['Starting up', 'Finding the feeder'],
   'feeder-offline': ['Feeder offline', 'Retrying'],
   'no-location': ['No location', 'Set home in config'],
   'source-offline': ['No flight data', 'Retrying adsb.fi'],
-  'server-offline': ['ShoresyWatch', 'Offline. Reconnecting'],
+  'server-offline': ['Shoresy Watch', 'Offline. Reconnecting'],
 };
 
 /** The LED sign. The wide one adds a row of metrics and one dot per aircraft. */
@@ -54,17 +46,8 @@ export class Panel {
     if (this.wide && settings?.source === 'adsbfi') {
       drawSmall('ADSB.FI', matrix.columns - 29, matrix.rows - 6, 1, (px, py) => matrix.set(px, py, DIM));
     }
-    if (this.wide) this.#label();
+    if (this.wide) drawLabel((px, py, color) => matrix.set(px, py, color), matrix.rows - 6);
     matrix.show();
-  }
-
-  /** A dog and the program's name, bottom left. */
-  #label() {
-    const top = this.matrix.rows - 6;
-    DOG.forEach((row, y) => [...row].forEach((dot, x) => {
-      if (dot === '#') this.matrix.set(1 + x, top + y, AMBER);
-    }));
-    drawSmall('ShoresyWatch', 14, top, 1, (px, py) => this.matrix.set(px, py, DIM));
   }
 
   #flight(flight, count, index, units, now) {

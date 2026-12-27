@@ -1,5 +1,6 @@
 {
   "port": 8787,
+  "autoUpdate": true,
   "source": "adsbfi",
   "fr24Address": "localhost:30003",
   "ultrafeederUrl": "http://localhost:8080",
@@ -10,6 +11,7 @@
   "maxAltitudeFt": 60000,
   "maxFlights": 5,
   "secondsPerFlight": 8,
+  "secondsPerMap": 8,
   "pollSeconds": 2,
   "units": { "altitude": "ft", "speed": "mph", "distance": "mi", "verticalRate": "fpm" },
   "clock24h": false

@@ -1,5 +1,8 @@
 import { compass, describe, distance, metrics } from './format.js';
+import { title } from './label.js';
 import { Panel } from './panel.js';
+import { Radar } from './radar.js';
+import { MAP, Rotation } from './rotation.js';
 
 const SILENCE_MS = 15_000;
 const FRAME_MS = 50;
@@ -11,36 +14,74 @@ document.body.className = mode;
 const canvas = document.querySelector('#panel');
 const list = document.querySelector('#flights');
 const summary = document.querySelector('#summary');
+const mapCanvas = document.querySelector('#map');
+const viewButtons = [...document.querySelectorAll('#views button')];
+const heading = document.querySelector('h1');
+const radar = new Radar(mapCanvas);
+const rotation = new Rotation();
 const panel = new Panel(canvas, { wide: mode === 'wall' });
 
 let state = null;
 let current = null;
-let switchedAt = 0;
 let pinned = null;
 let lastSeen = null;
 let lastMessage = Date.now();
-const lastShown = new Map();
+let view = localStorage.getItem('view') === MAP ? MAP : 'panel';
+let mapLoaded = false;
+let mapAsked = 0;
+let mapDrawn = '';
 
-/** Shows whichever aircraft has waited longest, so a new arrival is always next. */
-function chooseFlight(now) {
+/** What to show now: an aircraft's hex code, or the map (monitor only). */
+function choose(now) {
   const { flights, settings } = state;
   if (pinned && !flights.some((f) => f.hex === pinned)) pinned = null;
-  const present = flights.some((f) => f.hex === current);
-  if (pinned) {
-    current = pinned;
-  } else if (!present || now - switchedAt >= settings.secondsPerFlight * 1000) {
-    const waited = (flight) => lastShown.get(flight.hex) ?? -1;
-    current = flights.reduce((best, f) => (!best || waited(f) < waited(best) ? f : best), null)?.hex ?? null;
-    switchedAt = now;
+  const secondsPerMap = mode === 'wall' ? settings.secondsPerMap : 0;
+  const next = rotation.next(now, flights.map((f) => f.hex), { ...settings, secondsPerMap });
+  current = pinned ?? next;
+}
+
+/** The map background needs home to be known, so ask again until it is. */
+async function loadMap() {
+  if (mapLoaded || Date.now() - mapAsked < 5000) return;
+  mapAsked = Date.now();
+  try {
+    const response = await fetch('/api/map');
+    if (!response.ok) return;
+    radar.background = await response.json();
+    mapLoaded = true;
+  } catch {
+    // Tried again on a later frame.
   }
-  if (current) lastShown.set(current, now);
-  for (const hex of lastShown.keys()) if (!flights.some((f) => f.hex === hex)) lastShown.delete(hex);
+}
+
+function showMap(show) {
+  if (mapCanvas.hidden !== show) return;
+  mapCanvas.hidden = !show;
+  canvas.hidden = show;
 }
 
 function frame(now) {
   const silent = Date.now() - lastMessage > SILENCE_MS;
   const status = silent ? 'server-offline' : state?.status ?? 'starting';
-  if (state) chooseFlight(now);
+  if (state) choose(now);
+  // Phones and tablets show the map when asked; the monitor visits it in turn.
+  const mapWanted = mode === 'mobile' ? view === MAP : status === 'ok' && current === MAP;
+  showMap(mapWanted);
+  const name = title().name;
+  if (document.title !== name) {
+    document.title = name;
+    heading.textContent = name === 'Brody Watch' ? `\u{1F3BE} ${name}` : name;
+  }
+  if (mapWanted) {
+    loadMap();
+    // Redraw only when something changed, which spares a Raspberry Pi.
+    const key = [lastMessage, pinned, mapCanvas.width, mapCanvas.height, mapLoaded, name].join();
+    if (state && key !== mapDrawn) {
+      mapDrawn = key;
+      radar.draw({ flights: state.flights, settings: state.settings, selected: pinned });
+    }
+    return;
+  }
   const index = state ? state.flights.findIndex((f) => f.hex === current) : -1;
   const flight = state?.flights[index];
   if (flight) lastSeen = describe(flight, state.settings.units).name;
@@ -95,6 +136,7 @@ function connect() {
   source.onmessage = (event) => {
     state = JSON.parse(event.data);
     lastMessage = Date.now();
+    radar.track(state.flights);
     if (mode === 'mobile') renderList();
   };
   // EventSource gives up for good after some errors, so replace it if it closes or goes quiet.
@@ -112,6 +154,9 @@ function resize() {
   const twoColumns = mode === 'mobile' && getComputedStyle(box).display === 'grid';
   const width = twoColumns ? box.clientWidth * 0.6 : box.clientWidth;
   panel.resize(width, mode === 'wall' ? window.innerHeight : Infinity);
+  if (mode === 'wall') radar.resize(window.innerWidth, window.innerHeight);
+  else radar.resize(width, Math.min(width * 0.8, window.innerHeight * 0.6));
+  mapDrawn = '';
 }
 
 if (mode === 'wall') {
@@ -120,6 +165,17 @@ if (mode === 'wall') {
     else document.documentElement.requestFullscreen();
   });
 }
+const markView = () => {
+  for (const button of viewButtons) button.setAttribute('aria-pressed', button.dataset.view === view);
+};
+for (const button of viewButtons) {
+  button.addEventListener('click', () => {
+    view = button.dataset.view;
+    localStorage.setItem('view', view);
+    markView();
+  });
+}
+markView();
 addEventListener('resize', resize);
 resize();
 connect();

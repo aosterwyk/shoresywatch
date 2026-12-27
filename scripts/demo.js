@@ -34,7 +34,7 @@ const feeder = http.createServer((request, response) => {
 feeder.listen(0, '127.0.0.1', () => {
   const app = spawn(process.execPath, [fileURLToPath(new URL('../server.js', import.meta.url))], {
     stdio: 'inherit',
-    env: { ...process.env, SHORESYWATCH_FEEDER_URL: `http://127.0.0.1:${feeder.address().port}/data/` },
+    env: { ...process.env, SHORESYWATCH_NO_UPDATE: '1', SHORESYWATCH_FEEDER_URL: `http://127.0.0.1:${feeder.address().port}/data/` },
   });
   app.on('exit', (code) => process.exit(code ?? 0));
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => app.kill());

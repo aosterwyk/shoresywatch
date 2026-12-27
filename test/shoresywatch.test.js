@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import test from 'node:test';
@@ -11,6 +15,11 @@ import { currentLeg, flightsOverhead } from '../lib/flights.js';
 import { loadReference } from '../lib/reference.js';
 import { SbsFeed, sbsAddress } from '../lib/sbs.js';
 import { describe, metrics } from '../public/format.js';
+import { isBrodyDay } from '../public/brody.js';
+import { MAP, Rotation } from '../public/rotation.js';
+import { position } from '../public/radar.js';
+import { mapAround } from '../lib/map.js';
+import { update } from '../lib/update.js';
 
 const ROOT = new URL('../', import.meta.url);
 const reference = loadReference(ROOT);
@@ -162,4 +171,66 @@ test('FR24 ground reports and addresses', () => {
   assert.deepEqual(sbsAddress('192.168.1.5'), { host: '192.168.1.5', port: 30003 });
   assert.deepEqual(sbsAddress(''), { host: 'localhost', port: 30003 });
   assert.throws(() => sbsAddress('http://pi/data'), /fr24Address/);
+});
+
+test('Brody Watch comes once or twice every month', () => {
+  let months = 0;
+  let twice = 0;
+  for (let year = 2026; year < 2126; year++) {
+    for (let month = 0; month < 12; month++, months++) {
+      let days = 0;
+      for (let day = 1; day <= new Date(year, month + 1, 0).getDate(); day++) days += isBrodyDay(new Date(year, month, day));
+      assert.ok(days === 1 || days === 2, `${year}-${month + 1} had ${days}`);
+      if (days === 2) twice++;
+    }
+  }
+  assert.ok(twice / months > 0.08 && twice / months < 0.22, `two days in ${twice} of ${months} months`);
+});
+
+test('the monitor goes round the aircraft, then the map, and a newcomer goes next', () => {
+  const rotation = new Rotation();
+  const times = { secondsPerFlight: 8, secondsPerMap: 5 };
+  const at = (seconds, hexes = ['a', 'b']) => rotation.next(seconds * 1000, hexes, times);
+  assert.deepEqual([at(1), at(9), at(17), at(21), at(22), at(30)], ['a', 'b', MAP, MAP, 'a', 'b']);
+  assert.equal(at(38, ['a', 'b', 'c']), 'c');
+  assert.equal(at(46, []), null);
+  const without = new Rotation();
+  const off = { secondsPerFlight: 8, secondsPerMap: 0 };
+  assert.deepEqual([1, 9, 17].map((s) => without.next(s * 1000, ['a', 'b'], off)), ['a', 'b', 'a']);
+});
+
+test('the map has nearby coast and airports, placed relative to home', () => {
+  const { lines, airports } = mapAround(HOME, 15, ROOT);
+  assert.ok(lines.some((line) => line.kind === 'coast'));
+  const lax = airports.find((a) => a.code === 'LAX');
+  assert.ok(lax.at[0] < -1 && Math.abs(lax.at[1]) < 3, `LAX at ${lax.at}`);
+  assert.ok(airports.every((a) => Math.hypot(...a.at) < 60));
+  const [east, north] = position({ distance: 10, bearing: 90 });
+  assert.ok(Math.abs(east - 10) < 1e-9 && Math.abs(north) < 1e-9);
+});
+
+test('auto-update pulls when it can and carries on when it cannot', async () => {
+  const scratch = mkdtempSync(path.join(os.tmpdir(), 'shoresywatch-test-'));
+  const git = (folder, ...args) => execFileSync('git', ['-C', path.join(scratch, folder), '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { stdio: 'pipe' });
+  const commit = (text) => {
+    writeFileSync(path.join(scratch, 'source', 'file.txt'), text);
+    git('source', 'add', '.');
+    git('source', 'commit', '-qm', text);
+  };
+  const pull = (folder) => update(pathToFileURL(path.join(scratch, folder) + path.sep), { log() {} });
+  execFileSync('git', ['init', '-q', path.join(scratch, 'source')]);
+  commit('one');
+  execFileSync('git', ['clone', '-q', path.join(scratch, 'source'), path.join(scratch, 'clone')]);
+  assert.equal(await pull('clone'), 'current');
+  commit('two');
+  assert.equal(await pull('clone'), 'updated');
+  assert.equal(readFileSync(path.join(scratch, 'clone', 'file.txt'), 'utf8'), 'two');
+  rmSync(path.join(scratch, 'source'), { recursive: true, force: true });
+  assert.equal(await pull('clone'), 'failed');
+  assert.equal(await pull('.'), 'not-git');
+  const saved = process.env.PATH;
+  process.env.PATH = '';
+  assert.equal(await pull('clone'), 'failed');
+  process.env.PATH = saved;
+  rmSync(scratch, { recursive: true, force: true });
 });

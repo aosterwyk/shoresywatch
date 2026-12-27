@@ -9,6 +9,6 @@
     "start": "node server.js",
     "demo": "node scripts/demo.js",
     "test": "node --test test/shoresywatch.test.js",
-    "update-data": "node scripts/build-data.js"
+    "update-data": "node scripts/build-data.js && node scripts/build-map.js"
   }
 }

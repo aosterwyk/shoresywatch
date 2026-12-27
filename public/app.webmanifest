@@ -1,6 +1,6 @@
 {
-  "name": "ShoresyWatch",
-  "short_name": "ShoresyWatch",
+  "name": "Shoresy Watch",
+  "short_name": "Shoresy Watch",
   "start_url": "/mobile",
   "display": "standalone",
   "background_color": "#08090c",

@@ -1,4 +1,4 @@
-# ShoresyWatch
+# Shoresy Watch
 
 An LED-style display of the aircraft overhead, fed by your own ADS-B receiver.
 It runs on Node.js 18.17 or newer and has no npm dependencies.
@@ -14,7 +14,7 @@ Set `source` in `config.json`, then restart.
 | `ultrafeeder` | An ultrafeeder container's map data, port 8080 | A running ultrafeeder |
 | `feeder` | Any other feeder with a map, such as the ADSBexchange image | A working feeder |
 
-`fr24`, `ultrafeeder` and `feeder` keep everything on your network. If ShoresyWatch runs on another
+`fr24`, `ultrafeeder` and `feeder` keep everything on your network. If Shoresy Watch runs on another
 computer, put the Pi's address in `fr24Address` or `ultrafeederUrl`.
 
 adsb.fi is free with no key, for personal, non-commercial use, with credit
@@ -58,7 +58,9 @@ There is no login, so keep the port inside your home network.
 | `home` | Your latitude and longitude. Required for `adsbfi` and `fr24`. With `feeder`, `null` means use the location the feeder publishes |
 | `radiusMiles` | How far out counts as overhead |
 | `minAltitudeFt`, `maxAltitudeFt` | Ignore aircraft outside this band |
-| `maxFlights`, `secondsPerFlight` | How many of the nearest aircraft to rotate through, and how long each stays up |
+| `maxFlights` | How many of the nearest aircraft are shown, on the monitor, phones, tablets and the map |
+| `secondsPerFlight` | How long each aircraft stays up |
+| `secondsPerMap` | How long the monitor shows the map after going round the aircraft. `0` never shows it |
 | `units` | `altitude`: ft, m. `speed`: mph, kt, kmh. `distance`: mi, km, nm. `verticalRate`: fpm, mps |
 
 ## Run it on Windows
@@ -103,6 +105,26 @@ sudo reboot
 
 It logs your account in on the attached screen at boot, so use it only on a Pi you are happy to leave signed in.
 
+## Auto-update
+
+Each time the app starts it runs `git pull` in its folder, then starts. If that fails (no internet,
+no git, or a copy unpacked from a download) it starts with the files it has. Set `"autoUpdate": false`
+to stop it. Whatever is pushed to that repository runs on your machine.
+
+On the Pi the folder must belong to the account named by `User=` in the service file, and git must be
+able to pull without asking for a password.
+
+## Map
+
+A radar-style map with range rings, coastlines, lake shores, state and province borders, airports,
+and each aircraft with its recent path. There are no streets. On a phone or tablet, choose
+**Panel** or **Map** at the top. The monitor visits it once each time round the aircraft.
+
+## Brody Watch
+
+One day a month, and occasionally two, the name becomes Brody Watch with a tennis ball.
+Add `?brody` to the address to see it, such as `http://localhost:8787/wall?brody`.
+
 ## Where the information comes from
 
 - **Live from adsb.fi or your feeder:** position, altitude, speed, track, vertical rate, callsign.
@@ -121,6 +143,8 @@ npm run update-data
 Airlines are drawn as a tail fin in the airline's color. To use a real logo, see `public/logos/README.txt`.
 
 ## Data credits
+
+- Map lines: [Natural Earth](https://www.naturalearthdata.com) (public domain)
 
 - Routes, airlines, airports, type names: [vradarserver/standing-data](https://github.com/vradarserver/standing-data) (CC0)
 - Aircraft: [wiedehopf/tar1090-db](https://github.com/wiedehopf/tar1090-db), from the [Mictronics database](https://www.mictronics.de/aircraft-database/)
