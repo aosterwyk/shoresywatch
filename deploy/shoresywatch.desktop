@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=ShoresyWatch
+Exec=chromium --start-fullscreen --no-first-run --password-store=basic --user-data-dir=$HOME/.config/shoresywatch-browser http://localhost:8787/wall
+Terminal=false
