@@ -1,0 +1,68 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #000;
+  color: #e9ebf2;
+  font: 16px/1.4 system-ui, sans-serif;
+}
+
+canvas { display: block; }
+
+/* Monitor: nothing but the panel. */
+body.wall { height: 100vh; overflow: hidden; cursor: none; }
+body.wall header, body.wall #flights, body.wall footer { display: none; }
+.mobile footer { padding: 14px 16px; color: #a2a7b8; font-size: .85rem; }
+.mobile footer a { color: inherit; }
+body.wall main { height: 100%; display: grid; place-items: center; }
+
+/* Tablet and phone: the panel, then every aircraft in range. */
+body.mobile {
+  min-height: 100vh;
+  background: #08090c;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.mobile header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding: 14px 16px;
+}
+.mobile h1 { margin: 0; font-size: 1.05rem; font-weight: 650; }
+.mobile #summary { margin: 0; color: #a2a7b8; font-size: .9rem; }
+.mobile #panel { position: sticky; top: 0; z-index: 1; margin: 0 auto; }
+.mobile ul { list-style: none; margin: 0; padding: 0; }
+.mobile li { border-bottom: 1px solid #1d2029; }
+.mobile li button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 16px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mobile li button:focus-visible { outline: 2px solid #ffb347; outline-offset: -2px; }
+.mobile li button[aria-pressed="true"] { background: #15171f; }
+.name { font-weight: 650; font-size: 1.1rem; }
+.distance { text-align: right; font-variant-numeric: tabular-nums; color: #ffb347; }
+.detail, .direction { color: #a2a7b8; }
+.direction { text-align: right; }
+.metrics {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.metrics small { display: block; color: #a2a7b8; }
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .mobile main { display: grid; grid-template-columns: 3fr 2fr; align-items: start; }
+}

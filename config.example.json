@@ -1,0 +1,14 @@
+{
+  "port": 8787,
+  "source": "adsbfi",
+  "feederUrl": "",
+  "home": { "lat": null, "lon": null },
+  "radiusMiles": 15,
+  "minAltitudeFt": 0,
+  "maxAltitudeFt": 60000,
+  "maxFlights": 5,
+  "secondsPerFlight": 8,
+  "pollSeconds": 2,
+  "units": { "altitude": "ft", "speed": "mph", "distance": "mi", "verticalRate": "fpm" },
+  "clock24h": false
+}

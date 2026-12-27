@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090c">
+<title>ShoresyWatch</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+  <h1>ShoresyWatch</h1>
+  <p id="summary" role="status"></p>
+</header>
+<main>
+  <canvas id="panel" role="img" aria-label="Flight display"></canvas>
+  <ul id="flights"></ul>
+</main>
+<footer id="credit" hidden>Live data from <a href="https://adsb.fi">adsb.fi</a></footer>
+</body>
+</html>

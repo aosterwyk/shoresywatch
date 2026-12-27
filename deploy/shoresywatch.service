@@ -1,0 +1,14 @@
+[Unit]
+Description=ShoresyWatch overhead flight display
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/shoresywatch
+ExecStart=/usr/bin/env node server.js
+Restart=always
+RestartSec=5
+DynamicUser=yes
+
+[Install]
+WantedBy=multi-user.target
