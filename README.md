@@ -76,7 +76,8 @@ Anyone on your network can use this menu.
 | `maxFlights` | How many of the nearest aircraft are shown, on the monitor, phones, tablets and the map |
 | `secondsPerFlight` | How long each aircraft stays up |
 | `mapDetail` | Download the detailed map around `home`, see Map |
-| `secondsPerMap` | How long the monitor shows the map after going round the aircraft. `0` never shows it |
+| `wallMap` | `true` shows the map on the monitor view too. Off by default; phones and tablets always have it |
+| `secondsPerMap` | With `wallMap` on, how long the monitor shows the map after going round the aircraft |
 | `units` | `altitude`: ft, m. `speed`: mph, kt, kmh. `distance`: mi, km, nm. `verticalRate`: fpm, mps |
 
 ## Run it on Windows
@@ -135,7 +136,7 @@ able to pull without asking for a password.
 A street map with range rings, water, parks and forests, roads, airfields and runways, town names,
 borders, and each aircraft with its recent path. Its zoom is `mapRadiusMiles`, separate from `radiusMiles`.
 The sea itself is not filled in, only its shoreline. On a phone or tablet, choose
-**Panel** or **Map** at the top. The monitor visits it once each time round the aircraft.
+**Panel** or **Map** at the top. With `"wallMap": true`, the monitor also visits it once each time round the aircraft.
 
 The detail around home comes from OpenStreetMap. It is downloaded from
 [Overpass](https://overpass-api.de) when the app starts, if `home` is set and there is no saved copy for

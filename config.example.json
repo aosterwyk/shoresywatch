@@ -13,6 +13,7 @@
   "maxAltitudeFt": 60000,
   "maxFlights": 5,
   "secondsPerFlight": 8,
+  "wallMap": false,
   "secondsPerMap": 8,
   "pollSeconds": 2,
   "units": { "altitude": "ft", "speed": "mph", "distance": "mi", "verticalRate": "fpm" },

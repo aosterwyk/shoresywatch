@@ -115,6 +115,7 @@ test('reads aircraft and location over HTTP and reports an unreachable feeder', 
 test('config mistakes are named', () => {
   const good = loadConfig(ROOT);
   assert.throws(() => validate({ ...good, radiusMiles: '15' }), /radiusMiles/);
+  assert.throws(() => validate({ ...good, wallMap: 'yes' }), /wallMap/);
   assert.throws(() => validate({ ...good, home: { lat: 1, lon: null } }), /home\.lat/);
   assert.throws(() => validate({ ...good, units: { ...units, speed: 'knots' } }), /units\.speed/);
 });
