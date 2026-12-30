@@ -6,6 +6,8 @@
   "ultrafeederUrl": "http://localhost:8080",
   "feederUrl": "",
   "home": { "lat": null, "lon": null },
+  "mapDetail": true,
+  "mapRadiusMiles": 15,
   "radiusMiles": 15,
   "minAltitudeFt": 0,
   "maxAltitudeFt": 60000,

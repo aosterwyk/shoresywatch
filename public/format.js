@@ -41,7 +41,7 @@ export function airportName(airport) {
     .trim();
 }
 
-function airlineName({ code, name }) {
+export function airlineName({ code, name }) {
   return AIRLINE_NAMES[code] ?? (name.replace(/ (Airlines|Air Lines)$/, '') || name);
 }
 

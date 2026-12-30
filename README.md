@@ -71,9 +71,11 @@ Anyone on your network can use this menu.
 | `feederUrl` | Your feeder, such as `http://192.168.1.50:8080`. Empty means look in the usual places on this machine, then `adsb-feeder.local` |
 | `home` | Your latitude and longitude. Required for `adsbfi` and `fr24`. With `feeder`, `null` means use the location the feeder publishes |
 | `radiusMiles` | How far out counts as overhead |
+| `mapRadiusMiles` | The map's zoom: how far from home its outer ring is. Aircraft beyond the screen are not drawn |
 | `minAltitudeFt`, `maxAltitudeFt` | Ignore aircraft outside this band |
 | `maxFlights` | How many of the nearest aircraft are shown, on the monitor, phones, tablets and the map |
 | `secondsPerFlight` | How long each aircraft stays up |
+| `mapDetail` | Download the detailed map around `home`, see Map |
 | `secondsPerMap` | How long the monitor shows the map after going round the aircraft. `0` never shows it |
 | `units` | `altitude`: ft, m. `speed`: mph, kt, kmh. `distance`: mi, km, nm. `verticalRate`: fpm, mps |
 
@@ -130,9 +132,22 @@ able to pull without asking for a password.
 
 ## Map
 
-A radar-style map with range rings, coastlines, lake shores, state and province borders, airports,
-and each aircraft with its recent path. There are no streets. On a phone or tablet, choose
+A street map with range rings, water, parks and forests, roads, airfields and runways, town names,
+borders, and each aircraft with its recent path. Its zoom is `mapRadiusMiles`, separate from `radiusMiles`.
+The sea itself is not filled in, only its shoreline. On a phone or tablet, choose
 **Panel** or **Map** at the top. The monitor visits it once each time round the aircraft.
+
+The detail around home comes from OpenStreetMap. It is downloaded from
+[Overpass](https://overpass-api.de) when the app starts, if `home` is set and there is no saved copy for
+that location and zoom. Your position, rounded to two decimals, is part of the request. The copy is
+saved as `data/local-map.json.gz`, which git ignores. Until it arrives, or if `home` is not set, the map
+shows a plain dark map of coastlines and borders. Set `"mapDetail": false` to never download it.
+
+## Stats
+
+The **Stats** tab of the phone and tablet view lists the five airlines and aircraft types seen most
+within your radius since the app started, counting each flight number once a day. Flights with no
+airline are totalled separately. They are kept in memory, so restarting the app starts them again.
 
 ## Brody Watch
 
@@ -148,7 +163,7 @@ Routes are matched by callsign from a volunteer database, not from flight plans.
 not fit the aircraft's position and heading is hidden, and the panel says where to look instead.
 Newly scheduled flights and most private aircraft have no route.
 
-To refresh the bundled data, which is the only time internet access is used:
+To refresh the bundled data:
 
 ```
 npm run update-data
@@ -159,6 +174,7 @@ Airlines are drawn as a tail fin in the airline's color. To use a real logo, see
 ## Data credits
 
 - Map lines: [Natural Earth](https://www.naturalearthdata.com) (public domain)
+- Map detail: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL)
 
 - Routes, airlines, airports, type names: [vradarserver/standing-data](https://github.com/vradarserver/standing-data) (CC0)
 - Aircraft: [wiedehopf/tar1090-db](https://github.com/wiedehopf/tar1090-db), from the [Mictronics database](https://www.mictronics.de/aircraft-database/)

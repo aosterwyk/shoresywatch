@@ -1,4 +1,5 @@
 config.json
+data/local-map.json.gz*
 node_modules/
 public/logos/*
 !public/logos/README.txt

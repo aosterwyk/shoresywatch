@@ -26,15 +26,14 @@ body.mobile {
 .mobile header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 16px;
+  align-items: center;
+  gap: 0 12px;
   padding: 14px 16px;
 }
 .mobile h1 { margin: 0; font-size: 1.05rem; font-weight: 650; }
-.mobile #summary { margin: 0; color: #a2a7b8; font-size: .9rem; }
+.mobile #summary { width: 100%; margin: 0; color: #a2a7b8; font-size: .9rem; }
 .mobile #views { display: flex; gap: 6px; width: 100%; margin-top: 10px; }
-.mobile #open-settings, .mobile dialog button {
+.mobile dialog button {
   padding: 8px 12px;
   border: 1px solid #2a2e3d;
   border-radius: 8px;
@@ -44,6 +43,18 @@ body.mobile {
   cursor: pointer;
 }
 .mobile dialog button:disabled { opacity: .4; cursor: default; }
+.mobile #open-settings {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 -8px 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #e9ebf2;
+  cursor: pointer;
+}
 .mobile #open-settings:focus-visible, .mobile dialog button:focus-visible { outline: 2px solid #ffb347; outline-offset: 1px; }
 .mobile dialog {
   width: min(22rem, calc(100vw - 32px));
@@ -76,6 +87,16 @@ body.mobile {
 .mobile #views button[aria-pressed="true"] { background: #1d2029; border-color: #ffb347; color: #e9ebf2; }
 .mobile #views button:focus-visible { outline: 2px solid #ffb347; outline-offset: 1px; }
 .mobile #panel, .mobile #map { position: sticky; top: 0; z-index: 1; margin: 0 auto; }
+.mobile #stats { grid-column: 1 / -1; padding: 0 16px 16px; }
+.mobile #stats[hidden], .mobile ul[hidden] { display: none; }
+.mobile #stats h2 { margin: 20px 0 4px; font-size: 1rem; }
+.mobile #stats ol { list-style: none; margin: 0; padding: 0; }
+.mobile #stats ol:empty::after { content: 'Nothing seen yet'; display: block; padding: 10px 0; color: #a2a7b8; }
+.mobile #stats li, .mobile #stats .other { display: flex; justify-content: space-between; gap: 16px; margin: 0; padding: 10px 0; }
+.mobile #stats li span:last-child { color: #ffb347; font-variant-numeric: tabular-nums; }
+.mobile #stats .other, .mobile #since, .mobile #counting { color: #a2a7b8; }
+.mobile #since { margin: 0; }
+.mobile #counting { font-size: .85rem; }
 .mobile ul { list-style: none; margin: 0; padding: 0; }
 .mobile li { border-bottom: 1px solid #1d2029; }
 .mobile li button {

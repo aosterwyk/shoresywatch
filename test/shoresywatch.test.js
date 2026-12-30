@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import test from 'node:test';
@@ -11,6 +11,8 @@ import { gunzipSync } from 'node:zlib';
 import { AdsbFi } from '../lib/adsbfi.js';
 import { loadConfig, validate } from '../lib/config.js';
 import { createControls } from '../lib/control.js';
+import { LocalMap, stitch } from '../lib/localmap.js';
+import { Stats } from '../lib/stats.js';
 import { Feeder, feederBases } from '../lib/feeder.js';
 import { currentLeg, flightsOverhead } from '../lib/flights.js';
 import { loadReference } from '../lib/reference.js';
@@ -258,4 +260,75 @@ test('settings menu: max aircraft is checked, saved and applied; restart needs a
   await new Promise((resolve) => setTimeout(resolve, 700));
   assert.equal(exits, 1);
   rmSync(scratch, { recursive: true, force: true });
+});
+
+test('stats count each flight number once a day and keep airline-less flights apart', () => {
+  const stats = new Stats(1000);
+  const delta = { code: 'DAL', name: 'Delta Air Lines' };
+  const flight = (hex, callsign, airline, typeName) => ({ hex, callsign, airline, typeName });
+  const monday = new Date(2027, 0, 4, 12).getTime();
+  // The callsign arrives after the aircraft, then drops out for a moment.
+  stats.record([flight('a', null, null, 'A321')], monday);
+  stats.record([flight('a', 'DAL1', delta, 'A321'), flight('b', null, null, 'Cessna 172')], monday);
+  stats.record([flight('a', null, null, 'A321'), flight('a', 'DAL1', delta, 'A321')], monday);
+  assert.deepEqual(stats.summary(), {
+    since: 1000,
+    airlines: [{ code: 'DAL', name: 'Delta Air Lines', count: 1 }],
+    types: [{ name: 'A321', count: 1 }, { name: 'Cessna 172', count: 1 }],
+    noAirline: 1,
+  });
+  stats.record([flight('a', 'DAL1', delta, 'A321')], monday + 24 * 3_600_000);
+  assert.equal(stats.summary().airlines[0].count, 2);
+  stats.record('cdefgh'.split('').map((hex) => flight(hex, `N${hex}`, null, `Type ${hex}`)), monday);
+  assert.equal(stats.summary().types.length, 5);
+});
+
+test('the detailed map is downloaded once, saved, and fetched again when home moves', async () => {
+  const corner = (lat, lon) => ({ lat, lon });
+  const elements = [
+    { type: 'way', tags: { natural: 'water' }, geometry: [corner(34, -118), corner(34.1, -118), corner(34.1, -118.1), corner(34, -118)] },
+    { type: 'way', tags: { highway: 'motorway' }, geometry: [corner(34, -118), corner(34.2, -118)] },
+    { type: 'node', tags: { place: 'town', name: 'Smalltown' }, lat: 34, lon: -118.3 },
+  ];
+  const asked = [];
+  let answer = { elements };
+  const server = http.createServer(async (request, response) => {
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    asked.push(new URLSearchParams(body).get('data'));
+    response.end(JSON.stringify(answer));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const scratch = mkdtempSync(path.join(os.tmpdir(), 'shoresywatch-test-'));
+  mkdirSync(path.join(scratch, 'data'));
+  const options = { url: `http://127.0.0.1:${server.address().port}/`, log() {} };
+  const load = async (config) => {
+    const local = new LocalMap(pathToFileURL(scratch + path.sep), { mapRadiusMiles: 15, mapDetail: true, ...config }, options);
+    await local.load();
+    return local;
+  };
+  const home = { lat: 33.963456, lon: -118.357891 };
+  const first = await load({ home });
+  assert.equal(first.layers.water.length, 1);
+  assert.equal(first.layers.roads[0].kind, 'motorway');
+  assert.doesNotMatch(asked[0], /963456|357891/);
+  assert.equal((await load({ home })).layers.places[0].name, 'Smalltown');
+  assert.equal(asked.length, 1);
+  await load({ home: { lat: 40, lon: -100 } });
+  assert.equal(asked.length, 2);
+  await load({ home: { lat: null, lon: null } });
+  await load({ home, mapDetail: false });
+  assert.equal(asked.length, 2);
+  // A partial answer is not kept.
+  answer = { elements: [], remark: 'runtime error: Query timed out' };
+  assert.equal((await load({ home })).layers, null);
+  const drawn = mapAround(HOME, 15, ROOT, first.layers);
+  assert.ok(drawn.water[0][0].length === 4 && !drawn.lines.some((line) => line.kind === 'coast'));
+  server.close();
+  server.closeAllConnections();
+  rmSync(scratch, { recursive: true, force: true });
+});
+
+test('pieces of a shore join into one ring whichever way they run', () => {
+  assert.deepEqual(stitch([[[0, 0], [0, 1]], [[1, 1], [0, 1]], [[1, 1], [0, 0]]]).map((ring) => ring.length), [4]);
 });

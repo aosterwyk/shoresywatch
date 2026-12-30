@@ -4,6 +4,7 @@ import { Panel } from './panel.js';
 import { Radar } from './radar.js';
 import { MAP, Rotation } from './rotation.js';
 import { settingsMenu } from './settings.js';
+import { statsView } from './stats.js';
 
 const SILENCE_MS = 15_000;
 const FRAME_MS = 50;
@@ -22,6 +23,8 @@ const radar = new Radar(mapCanvas);
 const rotation = new Rotation();
 const panel = new Panel(canvas, { wide: mode === 'wall' });
 const showSettings = mode === 'mobile' ? settingsMenu() : null;
+const refreshStats = statsView();
+const statsSection = document.querySelector('#stats');
 
 let state = null;
 let current = null;
@@ -29,8 +32,9 @@ let pinned = null;
 let lastSeen = null;
 let commit;
 let lastMessage = Date.now();
-let view = localStorage.getItem('view') === MAP ? MAP : 'panel';
-let mapLoaded = false;
+let view = [MAP, 'stats'].includes(localStorage.getItem('view')) ? localStorage.getItem('view') : 'panel';
+/** Which map has been fetched: the server's number goes up when a better one arrives. */
+let mapLoaded = null;
 let mapAsked = 0;
 let mapDrawn = '';
 
@@ -45,22 +49,24 @@ function choose(now) {
 
 /** The map background needs home to be known, so ask again until it is. */
 async function loadMap() {
-  if (mapLoaded || Date.now() - mapAsked < 5000) return;
+  const version = state?.mapVersion ?? 0;
+  if (mapLoaded === version || Date.now() - mapAsked < 5000) return;
   mapAsked = Date.now();
   try {
     const response = await fetch('/api/map');
     if (!response.ok) return;
     radar.background = await response.json();
-    mapLoaded = true;
+    mapLoaded = version;
   } catch {
     // Tried again on a later frame.
   }
 }
 
-function showMap(show) {
-  if (mapCanvas.hidden !== show) return;
-  mapCanvas.hidden = !show;
-  canvas.hidden = show;
+function show(map, stats) {
+  mapCanvas.hidden = !map;
+  statsSection.hidden = !stats;
+  canvas.hidden = map || stats;
+  list.hidden = stats;
 }
 
 function frame(now) {
@@ -69,11 +75,16 @@ function frame(now) {
   if (state) choose(now);
   // Phones and tablets show the map when asked; the monitor visits it in turn.
   const mapWanted = mode === 'mobile' ? view === MAP : status === 'ok' && current === MAP;
-  showMap(mapWanted);
+  const statsWanted = mode === 'mobile' && view === 'stats';
+  show(mapWanted, statsWanted);
   const name = title().name;
   if (document.title !== name) {
     document.title = name;
     heading.textContent = name === 'Brody Watch' ? `\u{1F3BE} ${name}` : name;
+  }
+  if (statsWanted) {
+    refreshStats();
+    return;
   }
   if (mapWanted) {
     loadMap();
