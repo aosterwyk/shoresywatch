@@ -3,6 +3,7 @@ import { title } from './label.js';
 import { Panel } from './panel.js';
 import { Radar } from './radar.js';
 import { MAP, Rotation } from './rotation.js';
+import { settingsMenu } from './settings.js';
 
 const SILENCE_MS = 15_000;
 const FRAME_MS = 50;
@@ -20,11 +21,13 @@ const heading = document.querySelector('h1');
 const radar = new Radar(mapCanvas);
 const rotation = new Rotation();
 const panel = new Panel(canvas, { wide: mode === 'wall' });
+const showSettings = mode === 'mobile' ? settingsMenu() : null;
 
 let state = null;
 let current = null;
 let pinned = null;
 let lastSeen = null;
+let commit;
 let lastMessage = Date.now();
 let view = localStorage.getItem('view') === MAP ? MAP : 'panel';
 let mapLoaded = false;
@@ -135,9 +138,15 @@ function connect() {
   const source = new EventSource('/api/stream');
   source.onmessage = (event) => {
     state = JSON.parse(event.data);
+    // New code on the server means this page is out of date too, including the Pi's screen.
+    commit ??= state.app.commit;
+    if (commit !== state.app.commit) location.reload();
     lastMessage = Date.now();
     radar.track(state.flights);
-    if (mode === 'mobile') renderList();
+    if (mode === 'mobile') {
+      renderList();
+      showSettings(state);
+    }
   };
   // EventSource gives up for good after some errors, so replace it if it closes or goes quiet.
   const watchdog = setInterval(() => {

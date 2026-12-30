@@ -10,6 +10,7 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { AdsbFi } from '../lib/adsbfi.js';
 import { loadConfig, validate } from '../lib/config.js';
+import { createControls } from '../lib/control.js';
 import { Feeder, feederBases } from '../lib/feeder.js';
 import { currentLeg, flightsOverhead } from '../lib/flights.js';
 import { loadReference } from '../lib/reference.js';
@@ -232,5 +233,29 @@ test('auto-update pulls when it can and carries on when it cannot', async () => 
   process.env.PATH = '';
   assert.equal(await pull('clone'), 'failed');
   process.env.PATH = saved;
+  rmSync(scratch, { recursive: true, force: true });
+});
+
+test('settings menu: max aircraft is checked, saved and applied; restart needs a service', async () => {
+  const scratch = mkdtempSync(path.join(os.tmpdir(), 'shoresywatch-test-'));
+  const root = pathToFileURL(scratch + path.sep);
+  writeFileSync(path.join(scratch, 'config.json'), '\uFEFF{ "radiusMiles": 20 }');
+  const config = { maxFlights: 5 };
+  let exits = 0;
+  const manual = createControls({ root, config, canRestart: false, exit: () => exits++, pull: async () => 'updated' });
+
+  for (const value of [0, 51, 2.5, '7', undefined]) assert.equal(manual.setMaxFlights({ value })[0], 400, String(value));
+  assert.equal(manual.setMaxFlights({ value: 7 })[0], 200);
+  assert.equal(config.maxFlights, 7);
+  assert.deepEqual(JSON.parse(readFileSync(path.join(scratch, 'config.json'), 'utf8')), { radiusMiles: 20, maxFlights: 7 });
+
+  assert.equal(manual.restart()[0], 409);
+  assert.equal((await manual.update())[1].restarting, undefined);
+
+  const service = createControls({ root, config, canRestart: true, exit: () => exits++, pull: async () => 'current' });
+  assert.equal((await service.update())[1].restarting, undefined);
+  assert.equal(service.restart()[1].restarting, true);
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  assert.equal(exits, 1);
   rmSync(scratch, { recursive: true, force: true });
 });

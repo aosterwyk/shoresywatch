@@ -47,6 +47,20 @@ npm start
 
 There is no login, so keep the port inside your home network.
 
+## Settings menu
+
+The phone and tablet view has a **Settings** button:
+
+| Item | Does |
+| --- | --- |
+| Max aircraft shown | Changes `maxFlights` at once and saves it in `config.json` |
+| Check for updates | Runs `git pull`, and restarts the app if anything changed. Works even with `"autoUpdate": false` |
+| Restart app | Restarts the app, not the computer |
+| Version | The version number and the commit that is running |
+
+Restarting works when the app runs as the systemd service below. Anywhere else, restart it by hand.
+Anyone on your network can use this menu.
+
 ## Settings (`config.json`, restart after a change)
 
 | Setting | Meaning |

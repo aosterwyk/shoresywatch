@@ -13,6 +13,7 @@
 <body>
 <header>
   <h1>Shoresy Watch</h1>
+  <button type="button" id="open-settings">Settings</button>
   <p id="summary" role="status"></p>
   <nav id="views" aria-label="View">
     <button type="button" data-view="panel">Panel</button>
@@ -24,6 +25,22 @@
   <canvas id="map" role="img" aria-label="Map" hidden></canvas>
   <ul id="flights"></ul>
 </main>
+<dialog id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Settings</h2>
+  <div class="setting">
+    <span id="max-label">Max aircraft shown</span>
+    <div class="stepper" role="group" aria-labelledby="max-label">
+      <button type="button" id="fewer" aria-label="Fewer">&minus;</button>
+      <output id="max-flights">-</output>
+      <button type="button" id="more" aria-label="More">+</button>
+    </div>
+  </div>
+  <button type="button" id="check-update">Check for updates</button>
+  <button type="button" id="restart">Restart app</button>
+  <p id="result" role="status"></p>
+  <p class="setting"><span>Version</span><span id="version">-</span></p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
 <footer id="credit" hidden>Live data from <a href="https://adsb.fi">adsb.fi</a></footer>
 </body>
 </html>
